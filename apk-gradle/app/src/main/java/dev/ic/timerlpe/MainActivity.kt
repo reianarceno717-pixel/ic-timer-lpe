@@ -382,7 +382,7 @@ class MainActivity : ComponentActivity() {
             topBar = {
                 BlurredBar(backdrop = backdrop) {
                     TopAppBar(
-                        title = "IC Timer LPE",
+                        title = "Z10X CN TempRoot",
                         scrollBehavior = scrollBehavior,
                         color = Color.Transparent
                     )
@@ -851,7 +851,7 @@ class MainActivity : ComponentActivity() {
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "IC Timer LPE",
+                                    text = "Z10X CN TempRoot",
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -1367,7 +1367,7 @@ class MainActivity : ComponentActivity() {
          * the KSU handoff, and an empty package means "auto-detect". */
         val handoff = "$TMP/ksu-h$stamp.sh"
         val proof = DEFAULT_CMD
-        val extraEnv = "IC_SYMS_FILE=/data/local/tmp/ic-syms.txt" +
+        var extraEnv = "IC_SYMS_FILE=/data/local/tmp/ic-syms.txt" +
             (if (safe) "\nIC_SAFE_MODE=1" else "") +
             "\nIC_KSU=1"
 
@@ -1412,6 +1412,18 @@ class MainActivity : ComponentActivity() {
                             "[run] 所选管理器「$selectedName」($selectedPkg) 未安装，" +
                                 "自动改用已安装的管理器"
                         )
+                    }
+                    /* The core launches the manager after the handoff.  Tell
+                     * it which package to start; ksu_handoff.sh overwrites
+                     * this via /data/local/tmp/ic-ksu-pkg when auto-detect or
+                     * a per-fork fallback picks a different one. */
+                    val launchPkg = ksuPkg.ifEmpty {
+                        KSU_PKGS.firstOrNull {
+                            it.isNotEmpty() && managerPresent(it, shellPkgs)
+                        } ?: ""
+                    }
+                    if (launchPkg.isNotEmpty()) {
+                        extraEnv += "\nIC_KSU_PKG=$launchPkg"
                     }
                     val payload =
                         "sh $handoff '$ksuPkg' '' '${if (safe) "1" else "0"}' core ; $proof"

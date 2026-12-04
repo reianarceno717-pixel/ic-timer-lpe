@@ -112,6 +112,41 @@ static int detect_timer_site(const unsigned char *b, size_t n, int pid);
  * shifts this -- re-check against BTF after any kernel bump. */
 #define KSU_PKG "me.weishu.kernelsu"
 
+/* The App exports IC_KSU_PKG with the manager it selected; ksu_handoff.sh
+ * writes /data/local/tmp/ic-ksu-pkg with the manager it actually handed off
+ * to (auto-detect and per-fork fallback make those two differ).  Prefer the
+ * file, then the environment, then the historical KernelSU default. */
+static const char *ksu_manager_pkg(void)
+{
+    static char buf[128];
+    FILE *f = fopen("/data/local/tmp/ic-ksu-pkg", "r");
+
+    if (f)
+    {
+        if (fgets(buf, sizeof(buf), f))
+        {
+            size_t n = strlen(buf);
+
+            while (n && (buf[n - 1] == '\n' || buf[n - 1] == '\r' ||
+                         buf[n - 1] == ' ' || buf[n - 1] == '\t'))
+                buf[--n] = 0;
+            if (n)
+            {
+                fclose(f);
+                return buf;
+            }
+        }
+        fclose(f);
+    }
+    {
+        const char *p = getenv("IC_KSU_PKG");
+
+        if (p && *p)
+            return p;
+    }
+    return KSU_PKG;
+}
+
 #define CHILD_HELLO 0x52445931
 #define CHILD_MAGIC 0x50474552
 
@@ -3861,9 +3896,14 @@ int main(int argc, char **argv)
          * point -- the root child drove ksud late-load, kernelsu.ko is
          * resident, the init stages ran -- so one clean start is all that is
          * left. */
-        logf("[+] starting KSU manager after verified handoff\n");
         {
-            int stop_rc = system("am force-stop " KSU_PKG " 2>/dev/null");
+            const char *pkg = ksu_manager_pkg();
+            char cmd[320];
+            int stop_rc;
+
+            logf("[+] starting KSU manager %s after verified handoff\n", pkg);
+            snprintf(cmd, sizeof(cmd), "am force-stop %s 2>/dev/null", pkg);
+            stop_rc = system(cmd);
 
             usleep(200000);
             if (stop_rc != 0)
@@ -3872,16 +3912,21 @@ int main(int argc, char **argv)
                  * it cached, so starting the activity again would just bring
                  * that instance forward and produce the "opens then closes"
                  * symptom. */
-                logf("[!] am force-stop failed (rc=%d); not starting the "
-                     "manager\n", stop_rc);
+                logf("[!] am force-stop %s failed (rc=%d); not starting the "
+                     "manager\n", pkg, stop_rc);
                 return 1;
             }
-            if (system("am start -n " KSU_PKG "/.ui.MainActivity "
-                       ">/dev/null 2>&1") != 0)
+            /* Not every fork exposes .ui.MainActivity, and some rename the
+             * activity in newer builds; fall back to the launcher intent. */
+            snprintf(cmd, sizeof(cmd),
+                     "am start -n %s/.ui.MainActivity >/dev/null 2>&1 || "
+                     "monkey -p %s -c android.intent.category.LAUNCHER 1 "
+                     ">/dev/null 2>&1", pkg, pkg);
+            if (system(cmd) != 0)
             {
                 /* Do not report completion for a launch that did not happen:
                  * the runner keys its success on this exit status. */
-                logf("[!] am start failed; handoff incomplete\n");
+                logf("[!] am start %s failed; handoff incomplete\n", pkg);
                 return 1;
             }
         }

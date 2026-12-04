@@ -62,6 +62,8 @@ if [ ! -d "$BINDIR" ]; then
 	say "cannot create $BINDIR (not root? SELinux?)"
 	exit 5
 fi
+# The core reads this after the payload returns and launches that manager.
+rm -f /data/local/tmp/ic-ksu-pkg 2>/dev/null
 
 # ---------------------------------------------------------------- helpers
 apk_of() {
@@ -303,6 +305,10 @@ for p in $CANDS; do
 	if ksu_live; then
 		DONE=1
 		PKG_OK=$p
+		# The core launches the manager after this script returns; tell it
+		# which fork actually took the handoff (auto-detect can differ from
+		# the App's selection).
+		printf '%s\n' "$p" > /data/local/tmp/ic-ksu-pkg 2>/dev/null
 	fi
 done
 
