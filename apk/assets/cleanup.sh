@@ -90,7 +90,8 @@ esac
 case "$MODE" in
 *--apk*)
 	echo "[clean] manager APKs"
-	for p in me.weishu.kernelsu com.sukisu.ultra org.bakasu.bakasu \
+	for p in me.weishu.kernelsu com.sukisu.ultra com.sukisu.nova \
+		 com.sukisu.nova.pr org.bakasu.bakasu \
 		 com.resukisu.resukisu com.sakisu.sakisu com.sevenk.core \
 		 com.sevenkimimasy.love me.inkdye.vivoksu com.rifsxd.ksunext \
 		 me.yuki.fina; do

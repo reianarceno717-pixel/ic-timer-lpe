@@ -54,17 +54,21 @@ public class MainActivity extends Activity {
 
     /* Root handoff: after the chain reaches uid 0 the payload can hand that
      * root to a KernelSU-family manager with the manager's own ksud
-     * (assets/ksu_handoff.sh).  All four ship ksud as libksud.so inside the
-     * manager APK and speak the same "late-load" CLI.  BakaSU is the renamed
-     * ReSukiSU; auto-detect also accepts the old com.resukisu.resukisu id. */
+     * (assets/ksu_handoff.sh).  They ship ksud as libksud.so or a renamed
+     * lib*.so inside the manager APK and speak the same "late-load" CLI.
+     * SukiSU-Nova uses com.sukisu.nova and embeds the LKM in its ksud.
+     * BakaSU is the renamed ReSukiSU; auto-detect also accepts the old
+     * com.resukisu.resukisu id. */
     private static final String[] KSU_NAMES = {
             "自动检测", "KernelSU", "KernelSU-Next", "SukiSU Ultra",
-            "BakaSU", "ReSukiSU (旧包名)", "SakiSU", "FinaSU", "7kimisu" };
+            "BakaSU", "ReSukiSU (旧包名)", "SakiSU", "FinaSU", "7kimisu",
+            "SukiSU-Nova" };
     private static final String[] KSU_PKGS = {
             "",
             "me.weishu.kernelsu", "com.rifsxd.ksunext", "com.sukisu.ultra",
             "org.bakasu.bakasu", "com.resukisu.resukisu",
-            "com.sakisu.sakisu", "me.yuki.fina", "com.sevenk.core" };
+            "com.sakisu.sakisu", "me.yuki.fina", "com.sevenk.core",
+            "com.sukisu.nova" };
 
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -483,7 +487,7 @@ public class MainActivity extends Activity {
                         + "2>/dev/null; ls -d /data/adb/ksu 2>/dev/null; "
                         + "echo ---; pm list packages 2>/dev/null | "
                         + "grep -Ei 'kernelsu|sukisu|resukisu|bakasu|sakisu|"
-                        + "sevenk|vivoksu|ksunext|fina'");
+                        + "sevenk|vivoksu|ksunext|fina|nova'");
             } catch (Throwable t) {
                 out = "诊断失败: " + t;
             }

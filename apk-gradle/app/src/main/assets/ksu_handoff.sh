@@ -11,9 +11,12 @@
 #   * ksud is re-extracted from the manager APK on every run.  The old script
 #     preferred /data/adb/ksu/bin/ksud, which can be a stale copy from an
 #     older manager and then fails with a harmless-looking rc=0.
-#   * SukiSU/7kimisu randomise or rename the embedded payload, so the whole
-#     lib/arm64 directory is scanned; each large .so is executed with
-#     --version / late-load --help and the one that answers "uapi" wins.
+#   * SukiSU Ultra/Nova and 7kimisu randomise or rename the embedded payload,
+#     so the whole lib/arm64 directory is scanned; each large .so is executed
+#     with --version / late-load --help and the one that answers "uapi" wins.
+#   * SukiSU-Nova packages ksud as lib<10 lowercase letters>.so and embeds
+#     the matching <kmi>_kernelsu.ko inside that binary; there is no separate
+#     .ko in lib/arm64.  late-load --kmi selects the embedded module.
 #   * Every installed manager is tried, not just the first detected one:
 #     a kernel that pins one manager's signature rejects the others, and
 #     trying all of them is what turns a silent rc=0 into a loaded module.
@@ -35,9 +38,10 @@ TAG="[ksu]"
 now_s() { read -r _t _ < /proc/uptime 2>/dev/null && echo "$_t"; }
 say() { echo "$TAG [$(now_s)] $*"; }
 
-KNOWN="me.weishu.kernelsu com.sukisu.ultra org.bakasu.bakasu \
-com.resukisu.resukisu com.sakisu.sakisu com.sevenk.core \
-com.sevenkimimasy.love me.inkdye.vivoksu com.rifsxd.ksunext me.yuki.fina"
+KNOWN="me.weishu.kernelsu com.sukisu.ultra com.sukisu.nova \
+org.bakasu.bakasu com.resukisu.resukisu com.sakisu.sakisu \
+com.sevenk.core com.sevenkimimasy.love me.inkdye.vivoksu \
+com.rifsxd.ksunext me.yuki.fina com.sukisu.nova.pr"
 
 KERNEL=$(uname -r 2>/dev/null)
 if [ -z "$KMI" ]; then
@@ -123,10 +127,15 @@ find_fresh_ksud() {
 	[ -d "$libdir" ] || libdir=$(dirname "$apk")/lib/arm64-v8a
 	stage="$BINDIR/ksud-h$$"
 
-	# Preferred names first, then any large .so (SukiSU renames it).
+	# Preferred names first, then SukiSU-Nova's lib<10 letters>.so, then any
+	# other large .so (Ultra/7kimisu also rename the payload).  The --version
+	# probe below is what actually identifies ksud; the size filter only
+	# skips JNI stubs such as Nova's ~15 KB lib<11 letters>.so.
 	list=""
-	for f in "$libdir/libksud.so" "$libdir/libksuinit.so" "$libdir"/*.so; do
+	for f in "$libdir/libksud.so" "$libdir/libksuinit.so" \
+		 "$libdir"/lib??????????.so "$libdir"/*.so; do
 		[ -f "$f" ] || continue
+		case " $list " in *" $f "*) continue ;; esac
 		sz=$(wc -c < "$f" 2>/dev/null)
 		[ "${sz:-0}" -gt 1000000 ] || continue
 		list="$list $f"
@@ -156,11 +165,24 @@ find_fresh_ksud() {
 		printf '%s\n' "$LAST"
 		return 0
 	fi
-	# No extracted lib (some managers keep it in the APK only).
+	# No extracted lib (some managers keep it in the APK only).  Prefer the
+	# canonical name, then the largest lib*.so: SukiSU-Nova renames ksud to
+	# lib<10 letters>.so and keeps the LKM embedded in it.
 	if [ -n "$apk" ] && command -v unzip >/dev/null 2>&1; then
-		unzip -p "$apk" lib/arm64-v8a/libksud.so > "$stage.apk" 2>/dev/null &&
-			chmod 755 "$stage.apk" 2>/dev/null &&
-			{ printf '%s\n' "$stage.apk"; return 0; }
+		for entry in lib/arm64-v8a/libksud.so \
+			 $(unzip -l "$apk" 2>/dev/null | awk '
+				$4 ~ /^lib\/arm64-v8a\/lib.*\.so$/ && $1 > 1000000 { print $1, $4 }
+			 ' | sort -rn | awk '{print $2}'); do
+			[ -n "$entry" ] || continue
+			unzip -p "$apk" "$entry" > "$stage.apk" 2>/dev/null || continue
+			chmod 755 "$stage.apk" 2>/dev/null || continue
+			ver=$(timeout 5 "$stage.apk" --version 2>&1 | head -n 2 | tr '\n' ' ')
+			case "$ver" in
+			*uapi*|*UAPI*)
+				printf '%s\n' "$stage.apk"
+				return 0 ;;
+			esac
+		done
 	fi
 	return 1
 }

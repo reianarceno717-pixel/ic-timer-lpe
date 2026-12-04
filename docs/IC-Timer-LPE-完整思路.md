@@ -477,12 +477,14 @@ case 表（`exploit/mcast_pats.h`，由 `model/gen_mcast_tables.py` 从
 
 ### 9.4 KSU 交接
 
-- payload 以 `uid=0` 运行 KSU 管理器 APK 里的 `libksud.so`：
+- payload 以 `uid=0` 运行 KSU 管理器 APK 里的 ksud（多数为
+  `libksud.so`；SukiSU-Nova 为 `lib<10 个小写字母>.so`，LKM 内嵌在该
+  二进制中，`--kmi` 选择对应模块）：
   ```
   ksud late-load --allow-shell --package-name <pkg> [--kmi <kmi>]
   ```
-- 管理器自动检测顺序：KernelSU、SukiSU Ultra、BakaSU、ReSukiSU、
-  SakiSU、7kimisu（`com.sevenk.core` / `com.sevenkimimasy.love`）；
+- 管理器自动检测顺序：KernelSU、SukiSU Ultra、SukiSU-Nova、BakaSU、
+  ReSukiSU、SakiSU、7kimisu（`com.sevenk.core` / `com.sevenkimimasy.love`）；
 - 真机实测：`late-load` 成功时**可能没有任何输出、rc=0**，模块名
   也各 fork 不同（`kernelsu`/`ksu`/`sukisu`），且可能**异步**加载；
   管理器随后显示 **“越狱模式”**；
@@ -1040,6 +1042,7 @@ python harness/cpio_repack.py <base>.cpio.gz <out>.cpio.gz init=init exploit=exp
 | 有 vivoKSU / ksu 域 | 可跳过 state-7，`IC_SCAN_CTXMAP=u:r:ksu:s0` |
 | 7kimisu | 包名 `com.sevenk.core`（少数构建 `com.sevenkimimasy.love`），脚本两个都收 |
 | ReSukiSU | `com.resukisu.resukisu`；late-load 空输出 rc=0 属正常，以管理器越狱模式为准 |
+| SukiSU-Nova | `com.sukisu.nova`（PR 构建 `com.sukisu.nova.pr`）；ksud 为 `lib<10 个小写字母>.so`，LKM 内嵌，`--kmi` 选择 |
 
 ## 附录 F：日志文件命名与采集
 

@@ -1515,7 +1515,7 @@ class MainActivity : ComponentActivity() {
                             "2>/dev/null; ls -d /data/adb/ksu 2>/dev/null; " +
                             "echo ---; pm list packages 2>/dev/null | " +
                             "grep -Ei 'kernelsu|sukisu|resukisu|bakasu|sakisu|" +
-                            "sevenk|vivoksu|ksunext|fina'"
+                            "sevenk|vivoksu|ksunext|fina|nova'"
                     )
                 }.getOrElse { "诊断失败：\n" + explainError(it, "诊断") }
             }
@@ -2319,22 +2319,24 @@ class MainActivity : ComponentActivity() {
         private val KSU_NAMES = listOf(
             "自动检测", "KernelSU", "KernelSU-Next", "SukiSU Ultra",
             "BakaSU", "ReSukiSU (旧包名)", "SakiSU", "FinaSU", "7kimisu",
-            "7kimisu (备用包名)", "vivoKSU"
+            "7kimisu (备用包名)", "vivoKSU", "SukiSU-Nova"
         )
         /* Keep this list in step with KNOWN in assets/ksu_handoff.sh: the
          * script can only hand off to managers it knows, so a manager that
-         * is missing here is also unreachable there. 7kimisu ships two ids. */
+         * is missing here is also unreachable there. 7kimisu ships two ids;
+         * SukiSU-Nova has a separate com.sukisu.nova.pr id for PR builds. */
         private val KSU_PKGS = listOf(
             "",
             "me.weishu.kernelsu", "com.rifsxd.ksunext", "com.sukisu.ultra",
             "org.bakasu.bakasu", "com.resukisu.resukisu",
             "com.sakisu.sakisu", "me.yuki.fina", "com.sevenk.core",
-            "com.sevenkimimasy.love", "me.inkdye.vivoksu"
+            "com.sevenkimimasy.love", "me.inkdye.vivoksu", "com.sukisu.nova"
         )
         /** Selecting one id of a two-id manager also accepts the other id. */
         private val KSU_ALIASES = mapOf(
             "com.sevenk.core" to listOf("com.sevenkimimasy.love"),
-            "com.sevenkimimasy.love" to listOf("com.sevenk.core")
+            "com.sevenkimimasy.love" to listOf("com.sevenk.core"),
+            "com.sukisu.nova" to listOf("com.sukisu.nova.pr")
         )
 
         private val licenseItems = listOf(

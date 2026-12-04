@@ -25,7 +25,8 @@ echo "[kit] vr_module=$(grep -c '^vr ' /proc/modules 2>/dev/null)"
 echo "[kit] ksu_module=$(grep -c '^kernelsu ' /proc/modules 2>/dev/null)"
 echo "[kit] ksu_dir=$([ -d /data/adb/ksu ] && echo yes || echo no)"
 echo "[kit] managers:"
-for p in me.weishu.kernelsu com.sukisu.ultra org.bakasu.bakasu \
+for p in me.weishu.kernelsu com.sukisu.ultra com.sukisu.nova \
+         com.sukisu.nova.pr org.bakasu.bakasu \
          com.resukisu.resukisu com.sakisu.sakisu com.sevenk.core; do
 	[ -n "$(pm path "$p" 2>/dev/null)" ] && echo "[kit]   $p"
 done
